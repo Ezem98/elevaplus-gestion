@@ -25,6 +25,10 @@ export interface ItemPresupuestoEntrada {
   fecha?: string;
   fecha_desde?: string;
   fecha_hasta?: string;
+  /** Renglones informativos sin precio (cómo se hace, qué se usa). */
+  desglose?: string[];
+  /** Valor de la carga asegurada en U$S, solo si el usuario lo dijo. */
+  carga_asegurada_usd?: number;
 }
 
 export interface EntradaProponerPresupuesto {
@@ -167,6 +171,17 @@ export const PARAMETROS_PROPONER_PRESUPUESTO: HerramientaAsistente["parametros"]
             type: "string",
             description: "Fecha tentativa de fin de alquiler",
           },
+          desglose: {
+            type: "array",
+            items: { type: "string" },
+            description:
+              "Renglones del desglose del servicio SIN precio (cómo se hace, qué equipos o personal se usan). El precio del ítem es el total de todo el servicio. Nunca pongas montos en estos renglones.",
+          },
+          carga_asegurada_usd: {
+            type: "number",
+            description:
+              "Valor de la carga asegurada en dólares, solo para traslados y solo si el usuario lo dijo. Si no lo dijo, omitilo (se usa el de Configuración).",
+          },
         },
       },
     },
@@ -178,7 +193,7 @@ export const PARAMETROS_PROPONER_PRESUPUESTO: HerramientaAsistente["parametros"]
 export const herramientaProponerPresupuesto: HerramientaAsistente = {
   nombre: "proponer_presupuesto",
   descripcion:
-    "Valida y arma una propuesta para crear un presupuesto con uno o más ítems (traslados, alquileres, etc.). Cada ítem debe tener un precio explícito indicado por el usuario (esta herramienta NUNCA calcula ni sugiere precios con el cotizador ni inventa montos). Si falta el precio de algún ítem, devuelve qué falta. Si el cliente no existe, lo toma como prospecto. Calcula totales solo sumando los precios dados y crea la propuesta pendiente en la base de datos con acción 'crear_presupuesto' para confirmarla en la app.",
+    "Valida y arma una propuesta para crear un presupuesto con uno o más ítems (traslados, alquileres, etc.). Cada ítem debe tener un precio explícito indicado por el usuario; si el usuario da un total por todo el servicio con un desglose, va un solo ítem con ese total y los renglones en 'desglose' sin precio (esta herramienta NUNCA calcula ni sugiere precios con el cotizador ni inventa montos). Si falta el precio de algún ítem, devuelve qué falta. Si el cliente no existe, lo toma como prospecto. Calcula totales solo sumando los precios dados y crea la propuesta pendiente en la base de datos con acción 'crear_presupuesto' para confirmarla en la app.",
   parametros: PARAMETROS_PROPONER_PRESUPUESTO,
   roles: ["admin", "oficina"],
   async ejecutar(ctx: ContextoHerramienta, args: EntradaProponerPresupuesto) {
@@ -357,6 +372,7 @@ export const herramientaProponerPresupuesto: HerramientaAsistente = {
       descripcion: string;
       precio: number;
       moneda: "ARS" | "USD";
+      desglose: string[];
     }> = [];
 
     // Sin cotización inventada: en USD se guarda el precio en dólares y la cotización solo si el usuario la dijo (igual que el formulario).
@@ -479,11 +495,26 @@ export const herramientaProponerPresupuesto: HerramientaAsistente = {
         alquiler: alquilerPayload,
       };
 
+      const desglose = Array.isArray(it.desglose)
+        ? it.desglose.map((l) => String(l ?? "").trim()).filter(Boolean).slice(0, 50)
+        : [];
+      if (desglose.length > 0) {
+        payloadItem.desglose = desglose;
+      }
+      if (
+        tipoNormalizado === "traslado" &&
+        it.carga_asegurada_usd != null &&
+        Number(it.carga_asegurada_usd) > 0
+      ) {
+        payloadItem.carga_asegurada_usd = Number(it.carga_asegurada_usd);
+      }
+
       itemsPayload.push(payloadItem);
       itemsResumen.push({
         descripcion: descItem,
         precio,
         moneda,
+        desglose,
       });
     }
 
@@ -516,6 +547,9 @@ export const herramientaProponerPresupuesto: HerramientaAsistente = {
           ? formatearMonedaUSD(r.precio)
           : formatearMonedaARS(r.precio);
       partesResumen.push(`- ${r.descripcion}: ${precioTxt}`);
+      for (const linea of r.desglose) {
+        partesResumen.push(`    · ${linea}`);
+      }
     }
 
     const lineasTotales: string[] = [];

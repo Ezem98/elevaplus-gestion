@@ -32,9 +32,11 @@ import {
   FORMA_PAGO_POR_DEFECTO,
   calcularTotalesAgrupadosPorMoneda,
 } from "@/lib/presupuesto";
-import { formatearMontoEntrada, formatearPesos } from "@/lib/formato";
+import { formatearDolares, formatearMontoEntrada, formatearPesos } from "@/lib/formato";
 import { netoSeguro } from "@/lib/seguro";
 import { PresupuestoPDF } from "./PresupuestoPDF";
+import { EditorDesglose } from "./EditorDesglose";
+import { limpiarDesglose } from "@/lib/presupuesto";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { Tarjeta } from "@/components/ui/Tarjeta";
 import { Campo, Entrada, Selector, AreaTexto, Etiqueta } from "@/components/ui/Campo";
@@ -71,6 +73,10 @@ interface ItemBorrador {
   }[];
   seguro_importe?: number | null;
   monto_seguro?: number | null;
+  /** Renglones sin precio; el monto es el total del ítem. */
+  desglose?: string[] | null;
+  /** Valor de la carga asegurada en U$S. Undefined: la base usa el de Configuración. */
+  carga_asegurada_usd?: number | null;
   alquiler?: {
     fecha_desde: string;
     fecha_hasta: string;
@@ -123,6 +129,8 @@ export function PaginaNuevoPresupuesto() {
   const [itemFechaProg, setItemFechaProg] = useState("");
   const [itemHoraProg, setItemHoraProg] = useState("");
   const [itemMaquinaId, setItemMaquinaId] = useState("");
+  const [itemDesglose, setItemDesglose] = useState<string[]>([]);
+  const [itemCargaAseguradaUsd, setItemCargaAseguradaUsd] = useState<number | null>(null);
 
   // Paradas de ítem temporal (solo para traslado)
   const [itemParadas, setItemParadas] = useState<
@@ -386,6 +394,10 @@ export function PaginaNuevoPresupuesto() {
     setItemFechaProg("");
     setItemHoraProg("");
     setItemMaquinaId("");
+    setItemDesglose([]);
+    setItemCargaAseguradaUsd(
+      empresa?.carga_asegurada_usd != null ? Number(empresa.carga_asegurada_usd) : null,
+    );
     setItemParadas([]);
     setAlqDesde("");
     setAlqHasta("");
@@ -424,6 +436,14 @@ export function PaginaNuevoPresupuesto() {
     setItemFechaProg(item.fecha_programada || "");
     setItemHoraProg(item.hora_programada || "");
     setItemMaquinaId(item.maquina_id || "");
+    setItemDesglose(item.desglose ?? []);
+    setItemCargaAseguradaUsd(
+      item.carga_asegurada_usd !== undefined
+        ? item.carga_asegurada_usd
+        : empresa?.carga_asegurada_usd != null
+          ? Number(empresa.carga_asegurada_usd)
+          : null,
+    );
 
     if (item.tipo === "traslado" && item.paradas && item.paradas.length > 0) {
       setItemParadas(
@@ -528,6 +548,11 @@ export function PaginaNuevoPresupuesto() {
       nocturno: itemNocturno,
       seguro_importe: itemTipo === "traslado" ? seguroImporteItem : null,
       monto_seguro: itemTipo === "traslado" ? montoSeguroItem : null,
+      desglose: limpiarDesglose(itemDesglose),
+      carga_asegurada_usd:
+        itemTipo === "traslado" && itemCargaAseguradaUsd != null && itemCargaAseguradaUsd > 0
+          ? itemCargaAseguradaUsd
+          : null,
       origen: itemOrigen.trim() || undefined,
       destino:
         itemTipo === "traslado" && itemParadas.length > 0
@@ -652,6 +677,10 @@ export function PaginaNuevoPresupuesto() {
         maquina_id: it.maquina_id || null,
         seguro_importe: it.seguro_importe || null,
         monto_seguro: it.monto_seguro || null,
+        desglose: it.desglose && it.desglose.length > 0 ? it.desglose : null,
+        ...(it.carga_asegurada_usd !== undefined
+          ? { carga_asegurada_usd: it.carga_asegurada_usd }
+          : {}),
         paradas:
           it.tipo === "traslado" && it.paradas && it.paradas.length > 0
             ? it.paradas.map((p, idx) => ({
@@ -1014,6 +1043,18 @@ export function PaginaNuevoPresupuesto() {
                       {it.alquiler.cantidad} {it.alquiler.unidad}(s) · {it.alquiler.fecha_desde} → {it.alquiler.fecha_hasta}
                     </div>
                   )}
+                  {it.desglose && it.desglose.length > 0 && (
+                    <ul className="text-xs text-tinta-suave mt-1 list-disc pl-4 space-y-0.5">
+                      {it.desglose.map((linea, i) => (
+                        <li key={i}>{linea}</li>
+                      ))}
+                    </ul>
+                  )}
+                  {it.tipo === "traslado" && it.carga_asegurada_usd != null && it.carga_asegurada_usd > 0 && (
+                    <div className="text-xs text-tinta-suave mt-0.5">
+                      Carga asegurada por {formatearDolares(it.carga_asegurada_usd)}
+                    </div>
+                  )}
                 </div>
 
                 <div className="flex items-center gap-3 shrink-0">
@@ -1129,14 +1170,23 @@ export function PaginaNuevoPresupuesto() {
               </div>
 
               <div className="sm:col-span-2">
-                <Campo etiqueta="Descripción" id="item_desc">
-                  <Entrada
+                <Campo etiqueta="Descripción (sale en el presupuesto)" id="item_desc">
+                  <AreaTexto
                     id="item_desc"
+                    rows={3}
                     value={itemDescripcion}
                     onChange={(e) => setItemDescripcion(e.target.value)}
                     placeholder="Detalle o trabajo a realizar..."
                   />
                 </Campo>
+              </div>
+
+              <div className="sm:col-span-2">
+                <EditorDesglose
+                  id="item_desglose"
+                  lineas={itemDesglose}
+                  onChange={setItemDesglose}
+                />
               </div>
 
               {/* Si es traslado: origen, destino o paradas, km */}
@@ -1492,6 +1542,18 @@ export function PaginaNuevoPresupuesto() {
                       Total: servicio $ {formatearMontoEntrada(itemPrecioServicio || 0)} + seguro $ {formatearMontoEntrada(itemSeguroImporte || 0)}
                     </div>
                   )}
+
+                  <Campo
+                    etiqueta="Valor de la carga asegurada (U$S)"
+                    id="item_carga_asegurada_usd"
+                  >
+                    <EntradaMonto
+                      id="item_carga_asegurada_usd"
+                      valor={itemCargaAseguradaUsd}
+                      onChange={setItemCargaAseguradaUsd}
+                      placeholder="Sin valor"
+                    />
+                  </Campo>
                 </div>
               )}
 

@@ -212,6 +212,7 @@ export interface ParametrosCotizador {
   monto_minimo: number;
   km_minimo: number;
   precio_gasoil: number | null;
+  precio_gasoil_premium?: number | null;
   recargo_nocturno_pct?: number | null;
   nocturno_desde?: string | null;
   nocturno_hasta?: string | null;
@@ -297,6 +298,10 @@ export interface Servicio {
   monto: number | null;
   seguro_importe?: number | null;
   monto_seguro?: number | null;
+  /** Renglones informativos del ítem, sin precio (el precio es el monto total). */
+  desglose?: string[] | null;
+  /** Valor de la carga asegurada en U$S (informativo, no suma al monto). */
+  carga_asegurada_usd?: number | null;
   aplica_iva: boolean;
   monto_cobrado: number;
   remito: string | null;
@@ -409,6 +414,8 @@ export interface Empresa {
   presupuesto_espera_camion: string | null;
   presupuesto_condiciones_extra: string | null;
   presupuesto_forma_pago?: string | null;
+  /** Valor por defecto de la carga asegurada en U$S para traslados nuevos. */
+  carga_asegurada_usd?: number | null;
   precio_hora_espera_camion?: number | null;
   precio_hora_espera_autoelevador?: number | null;
   punto_venta_ws?: number;

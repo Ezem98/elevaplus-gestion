@@ -311,6 +311,46 @@ describe("presupuesto", () => {
         importe: 24793.39,
       });
     });
+    it("muestra la descripción cargada aunque haya trayecto (no se pierde al mandar el PDF)", () => {
+      const items = armarItems({
+        tipo: "traslado",
+        origen: "Burzaco",
+        destino: "Avellaneda",
+        monto: 300000,
+        descripcion: "Retiro en planta con turno.\nLlevar eslingas.",
+      });
+
+      expect(items[0].detalle).toBe("Burzaco → Avellaneda");
+      expect(items[0].nota).toBe("Retiro en planta con turno.\nLlevar eslingas.");
+    });
+
+    it("no repite la descripción si ya es el detalle o el título del ítem", () => {
+      const comoDetalle = armarItems({ tipo: "mantenimiento", monto: 1, descripcion: "Service 250 h" });
+      const comoTitulo = armarItems({ tipo: "alquiler_hora", monto: 1, descripcion: "Alquiler por hora" });
+
+      expect(comoDetalle[0].nota).toBeUndefined();
+      expect(comoTitulo[0].nota).toBeUndefined();
+    });
+
+    it("lleva el desglose sin precio y el importe total del ítem", () => {
+      const items = armarItems({
+        tipo: "otro",
+        monto: 1500000,
+        desglose: ["Camión plancha con malacate", "  ", "2 operarios", "Carga y descarga"],
+      });
+
+      expect(items).toHaveLength(1);
+      expect(items[0].desglose).toEqual(["Camión plancha con malacate", "2 operarios", "Carga y descarga"]);
+      expect(items[0].importe).toBe(1500000);
+    });
+
+    it("muestra la carga asegurada en dólares si el ítem la tiene", () => {
+      const conValor = armarItems({ tipo: "traslado", monto: 1, carga_asegurada_usd: 50000 });
+      const sinValor = armarItems({ tipo: "traslado", monto: 1, carga_asegurada_usd: null });
+
+      expect(conValor[0].cargaAsegurada).toBe("Carga asegurada por U$S 50.000");
+      expect(sinValor[0].cargaAsegurada).toBeUndefined();
+    });
   });
 
   describe("calcularTotalesPresupuesto", () => {

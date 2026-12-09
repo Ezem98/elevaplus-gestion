@@ -16,6 +16,9 @@
  * versión "limpia" y explicable.
  */
 
+/** Ida y vuelta cobra 1,5 veces los km de ida (decisión del negocio, no 2×). */
+export const FACTOR_IDA_VUELTA_POR_DEFECTO = 1.5;
+
 export interface VehiculoCotizable {
   coef_precio: number;
   coef_carga_menor_50: number;
@@ -26,7 +29,7 @@ export interface ParametrosCotizacion {
   precio_km: number;
   monto_minimo: number;
   km_minimo: number;
-  /** Multiplicador de km cuando el viaje es ida y vuelta. Default 2. */
+  /** Multiplicador de km cuando el viaje es ida y vuelta. Default 1,5. */
   factor_ida_vuelta?: number;
   /** Porcentaje de recargo para servicios nocturnos (ej: 30 para 30%). Null o undefined = sin recargo. */
   recargo_nocturno_pct?: number | null;
@@ -57,7 +60,7 @@ export interface DesgloseCotizacion {
 }
 
 export function cotizar(e: EntradaCotizacion, p: ParametrosCotizacion): DesgloseCotizacion {
-  const factorIdaVuelta = e.idaYVuelta ? (p.factor_ida_vuelta ?? 2) : 1;
+  const factorIdaVuelta = e.idaYVuelta ? (p.factor_ida_vuelta ?? FACTOR_IDA_VUELTA_POR_DEFECTO) : 1;
   const kmFacturables = Math.max(e.km, p.km_minimo) * factorIdaVuelta;
   const base = kmFacturables * p.precio_km;
   const coefVehiculo = e.vehiculo.coef_precio;

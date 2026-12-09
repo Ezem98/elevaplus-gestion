@@ -1842,6 +1842,30 @@ export function PaginaServicio() {
                 </div>
               </div>
 
+              {servicio.desglose && servicio.desglose.length > 0 && (
+                <div className="md:col-span-2">
+                  <span className="text-xs font-medium text-tinta-suave block">
+                    Desglose
+                  </span>
+                  <ul className="text-tinta mt-0.5 list-disc pl-5 space-y-0.5">
+                    {servicio.desglose.map((linea, i) => (
+                      <li key={i}>{linea}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {servicio.carga_asegurada_usd != null && Number(servicio.carga_asegurada_usd) > 0 && (
+                <div className="md:col-span-2">
+                  <span className="text-xs font-medium text-tinta-suave block">
+                    Valor de la carga asegurada
+                  </span>
+                  <div className="text-tinta font-medium mt-0.5">
+                    {formatearDolares(Number(servicio.carga_asegurada_usd))}
+                  </div>
+                </div>
+              )}
+
               {/* Monto y Cobrado van últimos con pt-3 border-t border-borde */}
               <div className="pt-3 border-t border-borde">
                 <span className="text-xs font-medium text-tinta-suave block">

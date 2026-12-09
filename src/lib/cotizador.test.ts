@@ -13,18 +13,20 @@ describe("cotizar", () => {
     expect(r.aplicoMinimo).toBe(false);
   });
 
-  it("ida y vuelta duplica los km por defecto", () => {
+  it("ida y vuelta cobra 1,5 veces los km por defecto", () => {
+    // 45 km × 1700 × 1.8 × 1.4 = 192.780
     const r = cotizar({ km: 30, vehiculo: fordCargo, cargaMayor50: false, idaYVuelta: true }, params);
-    expect(r.kmFacturables).toBe(60);
-    expect(r.importe).toBe(257040);
+    expect(r.factorIdaVuelta).toBe(1.5);
+    expect(r.kmFacturables).toBe(45);
+    expect(r.importe).toBe(192780);
   });
 
   it("respeta un factor de ida y vuelta configurado", () => {
     const r = cotizar(
       { km: 30, vehiculo: fordCargo, cargaMayor50: false, idaYVuelta: true },
-      { ...params, factor_ida_vuelta: 1.5 },
+      { ...params, factor_ida_vuelta: 2 },
     );
-    expect(r.kmFacturables).toBe(45);
+    expect(r.kmFacturables).toBe(60);
   });
 
   it("aplica el mínimo cuando el cálculo queda por debajo", () => {
