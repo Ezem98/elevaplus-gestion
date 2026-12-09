@@ -89,6 +89,9 @@ export function PaginaConfiguracion() {
   const [textoEsperaAutoelevador, setTextoEsperaAutoelevador] = useState("");
   const [condicionesExtra, setCondicionesExtra] = useState("");
   const [formaPago, setFormaPago] = useState(FORMA_PAGO_POR_DEFECTO);
+  const [cargaAseguradaUsd, setCargaAseguradaUsd] = useState<number | null>(
+    null,
+  );
   const [guardandoPresupuesto, setGuardandoPresupuesto] = useState(false);
   const [mensajePresupuesto, setMensajePresupuesto] = useState<string | null>(
     null,
@@ -111,6 +114,9 @@ export function PaginaConfiguracion() {
   const [nuevoPrecioGasoil, setNuevoPrecioGasoil] = useState<number | null>(
     null,
   );
+  const [nuevoPrecioGasoilPremium, setNuevoPrecioGasoilPremium] = useState<
+    number | null
+  >(null);
   const [nuevoRecargoNocturnoPct, setNuevoRecargoNocturnoPct] =
     useState<string>("");
   const [nuevoNocturnoDesde, setNuevoNocturnoDesde] = useState<string>("20:00");
@@ -165,6 +171,9 @@ export function PaginaConfiguracion() {
       setTextoEsperaAutoelevador(emp.presupuesto_espera_autoelevador || "");
       setCondicionesExtra(emp.presupuesto_condiciones_extra || "");
       setFormaPago(emp.presupuesto_forma_pago || FORMA_PAGO_POR_DEFECTO);
+      setCargaAseguradaUsd(
+        emp.carga_asegurada_usd != null ? Number(emp.carga_asegurada_usd) : null,
+      );
 
       setArcaAmbiente(emp.arca_ambiente || "homologacion");
       setPuntoVentaWs(emp.punto_venta_ws ?? 3);
@@ -196,6 +205,7 @@ export function PaginaConfiguracion() {
       setNuevoMontoMinimo(vigente.monto_minimo ?? null);
       setNuevoKmMinimo(vigente.km_minimo);
       setNuevoPrecioGasoil(vigente.precio_gasoil ?? null);
+      setNuevoPrecioGasoilPremium(vigente.precio_gasoil_premium ?? null);
       setNuevoRecargoNocturnoPct(
         vigente.recargo_nocturno_pct != null
           ? String(vigente.recargo_nocturno_pct)
@@ -308,6 +318,10 @@ export function PaginaConfiguracion() {
         presupuesto_espera_autoelevador: textoEsperaAutoelevador.trim(),
         presupuesto_condiciones_extra: condicionesExtra.trim() || null,
         presupuesto_forma_pago: formaPago.trim() || null,
+        carga_asegurada_usd:
+          cargaAseguradaUsd != null && cargaAseguradaUsd > 0
+            ? cargaAseguradaUsd
+            : null,
         updated_at: new Date().toISOString(),
       })
       .eq("id", 1);
@@ -343,6 +357,7 @@ export function PaginaConfiguracion() {
       monto_minimo: nuevoMontoMinimo ?? 0,
       km_minimo: Number(nuevoKmMinimo) || 1,
       precio_gasoil: nuevoPrecioGasoil,
+      precio_gasoil_premium: nuevoPrecioGasoilPremium,
       recargo_nocturno_pct: pct,
       nocturno_desde: desde,
       nocturno_hasta: hasta,
@@ -834,6 +849,21 @@ export function PaginaConfiguracion() {
               </p>
             </div>
 
+            <div className="sm:col-span-2">
+              <Etiqueta htmlFor="pres-carga-asegurada-usd">
+                Valor de carga asegurada por defecto (U$S)
+              </Etiqueta>
+              <EntradaMonto
+                id="pres-carga-asegurada-usd"
+                placeholder="Sin valor"
+                valor={cargaAseguradaUsd}
+                onChange={setCargaAseguradaUsd}
+              />
+              <p className="mt-1 text-xs text-tinta-suave">
+                Se completa solo en cada traslado nuevo (servicio o ítem de presupuesto) y se puede cambiar ahí. Sale en el PDF como "Carga asegurada por U$S …". Vacío: no se muestra
+              </p>
+            </div>
+
             <Campo etiqueta="Validez por defecto (días)" id="pres-validez">
               <Entrada
                 id="pres-validez"
@@ -961,6 +991,7 @@ export function PaginaConfiguracion() {
                 <th className="px-4 py-2.5 font-medium">Mínimo</th>
                 <th className="px-4 py-2.5 font-medium">Km mínimo</th>
                 <th className="px-4 py-2.5 font-medium">Gasoil</th>
+                <th className="px-4 py-2.5 font-medium">Gasoil premium</th>
                 <th className="px-4 py-2.5 font-medium">Recargo nocturno</th>
                 <th className="px-4 py-2.5 font-medium">Franja nocturna</th>
               </tr>
@@ -985,6 +1016,11 @@ export function PaginaConfiguracion() {
                   <td className="px-4 py-2.5 text-tinta-suave">
                     {p.precio_gasoil != null
                       ? formatearPesos(p.precio_gasoil)
+                      : "—"}
+                  </td>
+                  <td className="px-4 py-2.5 text-tinta-suave">
+                    {p.precio_gasoil_premium != null
+                      ? formatearPesos(p.precio_gasoil_premium)
                       : "—"}
                   </td>
                   <td className="px-4 py-2.5 text-tinta-suave">
@@ -1081,6 +1117,16 @@ export function PaginaConfiguracion() {
                   placeholder="Opcional"
                   valor={nuevoPrecioGasoil}
                   onChange={setNuevoPrecioGasoil}
+                />
+              </div>
+
+              <div>
+                <Etiqueta htmlFor="param-gasoil-premium">Gasoil premium</Etiqueta>
+                <EntradaMonto
+                  id="param-gasoil-premium"
+                  placeholder="Opcional"
+                  valor={nuevoPrecioGasoilPremium}
+                  onChange={setNuevoPrecioGasoilPremium}
                 />
               </div>
             </div>

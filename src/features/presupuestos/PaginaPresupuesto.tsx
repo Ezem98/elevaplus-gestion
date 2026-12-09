@@ -48,9 +48,11 @@ import {
   normalizarTelefonoWhatsApp,
   type CoincidenciaCliente,
 } from "@/lib/presupuesto";
-import { formatearFecha, formatearMontoEntrada, formatearPesos } from "@/lib/formato";
+import { formatearDolares, formatearFecha, formatearMontoEntrada, formatearPesos } from "@/lib/formato";
 import { netoSeguro } from "@/lib/seguro";
 import { PresupuestoPDF } from "./PresupuestoPDF";
+import { EditorDesglose } from "./EditorDesglose";
+import { limpiarDesglose } from "@/lib/presupuesto";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { Tarjeta } from "@/components/ui/Tarjeta";
 import { Campo, Entrada, Selector, AreaTexto, Etiqueta } from "@/components/ui/Campo";
@@ -112,6 +114,8 @@ function ContenidoPresupuesto() {
   const [itemFechaProg, setItemFechaProg] = useState("");
   const [itemHoraProg, setItemHoraProg] = useState("");
   const [itemMaquinaId, setItemMaquinaId] = useState("");
+  const [itemDesglose, setItemDesglose] = useState<string[]>([]);
+  const [itemCargaAseguradaUsd, setItemCargaAseguradaUsd] = useState<number | null>(null);
 
   // Paradas de ítem temporal (solo para traslado)
   const [itemParadas, setItemParadas] = useState<
@@ -621,6 +625,11 @@ function ContenidoPresupuesto() {
         maquina_id: itemMaquinaId || null,
         seguro_importe: seguroImporteFinal,
         monto_seguro: montoSeguroFinal,
+        desglose: limpiarDesglose(itemDesglose),
+        carga_asegurada_usd:
+          itemTipo === "traslado" && itemCargaAseguradaUsd != null && itemCargaAseguradaUsd > 0
+            ? itemCargaAseguradaUsd
+            : null,
         paradas:
           itemTipo === "traslado" && itemParadas.length > 0
             ? itemParadas.map((p, idx) => ({
@@ -655,6 +664,7 @@ function ContenidoPresupuesto() {
       setItemFechaProg("");
       setItemHoraProg("");
       setItemMaquinaId("");
+      setItemDesglose([]);
       setItemParadas([]);
       setAlqDesde("");
       setAlqHasta("");
@@ -959,7 +969,15 @@ function ContenidoPresupuesto() {
                 type="button"
                 variante="secundario"
                 className="h-8 text-xs gap-1"
-                onClick={() => setMostrarAgregarItem(true)}
+                onClick={() => {
+                  setItemDesglose([]);
+                  setItemCargaAseguradaUsd(
+                    empresa?.carga_asegurada_usd != null
+                      ? Number(empresa.carga_asegurada_usd)
+                      : null,
+                  );
+                  setMostrarAgregarItem(true);
+                }}
               >
                 <Plus className="size-3.5" />
                 Agregar ítem
@@ -1025,6 +1043,18 @@ function ContenidoPresupuesto() {
                     <div className="text-xs text-tinta-suave mt-0.5">
                       Período: {(s.alquileres || (s as any).alquiler).fecha_desde} →{" "}
                       {(s.alquileres || (s as any).alquiler).fecha_hasta}
+                    </div>
+                  )}
+                  {s.desglose && s.desglose.length > 0 && (
+                    <ul className="text-xs text-tinta-suave mt-1 list-disc pl-4 space-y-0.5">
+                      {s.desglose.map((linea, i) => (
+                        <li key={i}>{linea}</li>
+                      ))}
+                    </ul>
+                  )}
+                  {s.tipo === "traslado" && s.carga_asegurada_usd != null && Number(s.carga_asegurada_usd) > 0 && (
+                    <div className="text-xs text-tinta-suave mt-0.5">
+                      Carga asegurada por {formatearDolares(Number(s.carga_asegurada_usd))}
                     </div>
                   )}
                 </div>
@@ -1123,14 +1153,23 @@ function ContenidoPresupuesto() {
               </div>
 
               <div className="sm:col-span-2">
-                <Campo etiqueta="Descripción" id="ni_desc">
-                  <Entrada
+                <Campo etiqueta="Descripción (sale en el presupuesto)" id="ni_desc">
+                  <AreaTexto
                     id="ni_desc"
+                    rows={3}
                     value={itemDescripcion}
                     onChange={(e) => setItemDescripcion(e.target.value)}
                     placeholder="Detalle o trabajo a realizar..."
                   />
                 </Campo>
+              </div>
+
+              <div className="sm:col-span-2">
+                <EditorDesglose
+                  id="ni_desglose"
+                  lineas={itemDesglose}
+                  onChange={setItemDesglose}
+                />
               </div>
 
               {itemTipo === "traslado" && (
@@ -1484,6 +1523,18 @@ function ContenidoPresupuesto() {
                       Total: servicio $ {formatearMontoEntrada(itemPrecioServicio || 0)} + seguro $ {formatearMontoEntrada(itemSeguroImporte || 0)}
                     </div>
                   )}
+
+                  <Campo
+                    etiqueta="Valor de la carga asegurada (U$S)"
+                    id="ni_carga_asegurada_usd"
+                  >
+                    <EntradaMonto
+                      id="ni_carga_asegurada_usd"
+                      valor={itemCargaAseguradaUsd}
+                      onChange={setItemCargaAseguradaUsd}
+                      placeholder="Sin valor"
+                    />
+                  </Campo>
                 </div>
               )}
 

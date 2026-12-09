@@ -302,7 +302,7 @@ test.describe("Presupuestos (E2E)", () => {
 
     // 7. Verificar que ambos ítems están presentes
     await expect(page.getByText("Movimiento de zorra eléctrica")).toBeVisible();
-    await expect(page.getByText(/Traslado cotizado —.*40 km/i)).toBeVisible();
+    await expect(page.getByText(/Traslado en .*40 km/i)).toBeVisible();
   });
 
   test("Compartir PDF en navegador móvil con Web Share API invoca navigator.share con File .pdf y sin URL", async ({

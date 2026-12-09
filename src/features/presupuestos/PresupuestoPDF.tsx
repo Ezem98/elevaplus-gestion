@@ -204,6 +204,28 @@ const estilos = StyleSheet.create({
     marginTop: 3,
     lineHeight: 1.35,
   },
+  itemNota: {
+    fontSize: 9.5,
+    fontWeight: 400,
+    color: COLOR_TINTA,
+    marginTop: 4,
+    lineHeight: 1.4,
+  },
+  itemDesglose: {
+    marginTop: 4,
+  },
+  itemDesgloseLinea: {
+    fontSize: 9.5,
+    fontWeight: 400,
+    color: COLOR_TINTA,
+    lineHeight: 1.4,
+  },
+  itemCargaAsegurada: {
+    fontSize: 9.5,
+    fontWeight: 500,
+    color: COLOR_GRIS,
+    marginTop: 4,
+  },
   itemTexto: {
     fontSize: 10.5,
     fontWeight: 400,
@@ -481,6 +503,21 @@ export function PresupuestoPDF({
                 <Text style={estilos.itemTitulo}>{item.descripcion}</Text>
                 {item.detalle ? (
                   <Text style={estilos.itemDetalle}>{item.detalle}</Text>
+                ) : null}
+                {item.nota ? (
+                  <Text style={estilos.itemNota}>{item.nota}</Text>
+                ) : null}
+                {item.desglose && item.desglose.length > 0 ? (
+                  <View style={estilos.itemDesglose}>
+                    {item.desglose.map((linea, i) => (
+                      <Text key={i} style={estilos.itemDesgloseLinea}>
+                        • {linea}
+                      </Text>
+                    ))}
+                  </View>
+                ) : null}
+                {item.cargaAsegurada ? (
+                  <Text style={estilos.itemCargaAsegurada}>{item.cargaAsegurada}</Text>
                 ) : null}
               </View>
               <View style={estilos.colCant}>

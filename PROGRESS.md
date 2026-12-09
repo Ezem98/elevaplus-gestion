@@ -68,6 +68,7 @@ Fase 1 (MVP), Fase 2 (facturación ARCA en homologación, caja, cheques, agenda)
 
 | Fecha | Decisión |
 | --- | --- |
+| 09/12/2026 | Cotizador: ida y vuelta = 1,5 × km (antes 2×), en la app y en Chimuelo. Presupuestos: la descripción del ítem sale en el PDF; renglones de desglose sin precio (el monto del ítem es el total); valor de carga asegurada en U$S por ítem de traslado, con valor por defecto en Configuración (informativo, no suma al monto). Gasoil premium como parámetro de referencia del cotizador. Migración 0042. |
 | 11/10/2026 | Presupuestos NO se atan al cotizador (ni en el asistente ni en el resto del software): el cotizador solo aproxima traslados de camión, trailer o camioneta; en presupuestos los precios los pone el usuario. |
 | 11/10/2026 | Chimuelo v2: cada escritura nueva (estado, servicio realizado, presupuesto, cobro/gasto/cheque) va como propuesta + botón Confirmar; plata al final y con más controles. |
 | 05/10/2026 | Claude orquesta y delega la implementación en agy (MCP `antigravity`). Ver `CLAUDE.md`. |

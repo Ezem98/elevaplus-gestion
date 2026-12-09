@@ -135,7 +135,8 @@ export function PaginaCotizador() {
     setError(null);
 
     try {
-      const descripcion = `Traslado cotizado — ${vehiculo?.nombre ?? ""}, ${km} km ${idaYVuelta ? "ida y vuelta" : "solo ida"}, carga ${cargaMayor50 ? "más" : "menos"} del 50 %${nocturno ? ", servicio nocturno" : ""}`;
+      // Esta descripción sale en el PDF que recibe el cliente: sin datos internos del cálculo (carga %).
+      const descripcion = `Traslado en ${vehiculo?.nombre ?? "camión"}, ${km} km ${idaYVuelta ? "ida y vuelta" : "solo ida"}`;
 
       if (modoParam === "nuevo") {
         const itemCotizado = {
@@ -330,7 +331,7 @@ export function PaginaCotizador() {
               <div className="flex items-center justify-between gap-3 text-tinta-suave">
                 <span>
                   {idaYVuelta
-                    ? `Base (${km} km × 2 × ${formatearPesos(params.precio_km)})`
+                    ? `Base (${km} km × ${desglose.factorIdaVuelta.toLocaleString("es-AR")} × ${formatearPesos(params.precio_km)})`
                     : `Base (${km} km × ${formatearPesos(params.precio_km)})`}
                 </span>
                 <span className="text-tinta tabular-nums">{formatearPesos(desglose.base)}</span>

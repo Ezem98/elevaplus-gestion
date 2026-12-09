@@ -1,5 +1,5 @@
 import { calcularTotales, type TotalesFactura } from "./facturacion";
-import { formatearMontoEntrada, formatearPesos } from "./formato";
+import { formatearDolares, formatearMontoEntrada, formatearPesos } from "./formato";
 import type { Empresa, EstadoPresupuesto, Servicio, TipoServicio } from "./tipos";
 import { ETIQUETA_TIPO, formatearUnidadPlural } from "./tipos";
 
@@ -33,6 +33,12 @@ export interface ItemPresupuesto {
   precioUnitario: number;
   importe: number;
   moneda?: "ARS" | "USD";
+  /** Descripción que cargó la oficina, si no se usó ya como detalle. Respeta los saltos de línea. */
+  nota?: string;
+  /** Renglones informativos sin precio (el importe es el total del ítem). */
+  desglose?: string[];
+  /** "Carga asegurada por U$S 50.000", si el ítem lo tiene. */
+  cargaAsegurada?: string;
 }
 
 export const FORMA_PAGO_POR_DEFECTO = "al finalizar el servicio";
@@ -204,6 +210,27 @@ export function armarItems(servicio: Partial<Servicio> & {
     detalle = servicio.descripcion.trim();
   }
 
+  // Descripción cargada por la oficina: va siempre al cliente, salvo que ya sea el detalle
+  // o repita el título del ítem (p. ej. "Alquiler por hora").
+  const textoDescripcion = servicio.descripcion?.trim() ?? "";
+  const nota =
+    textoDescripcion &&
+    textoDescripcion !== detalle &&
+    textoDescripcion.toLowerCase() !== descripcion.toLowerCase() &&
+    textoDescripcion.toLowerCase() !== tipoLabel.toLowerCase()
+      ? textoDescripcion
+      : "";
+
+  const desglose = (servicio.desglose ?? [])
+    .map((linea) => linea?.trim())
+    .filter((linea): linea is string => Boolean(linea));
+
+  const cargaAseguradaUsd = Number(servicio.carga_asegurada_usd);
+  const cargaAsegurada =
+    servicio.carga_asegurada_usd != null && cargaAseguradaUsd > 0
+      ? `Carga asegurada por ${formatearDolares(cargaAseguradaUsd)}`
+      : "";
+
   const itemPrincipal: ItemPresupuesto = {
     descripcion,
     detalle,
@@ -211,6 +238,9 @@ export function armarItems(servicio: Partial<Servicio> & {
     precioUnitario,
     importe,
     ...(servicio.moneda ? { moneda: servicio.moneda } : {}),
+    ...(nota ? { nota } : {}),
+    ...(desglose.length > 0 ? { desglose } : {}),
+    ...(cargaAsegurada ? { cargaAsegurada } : {}),
   };
 
   if (
@@ -440,4 +470,10 @@ export function calcularTotalesAgrupadosPorMoneda(
     ARS: procesarGrupo(arsItems, "ARS"),
     USD: procesarGrupo(usdItems, "USD"),
   };
+}
+
+/** Renglones listos para guardar: recortados y sin vacíos. Null si no queda ninguno. */
+export function limpiarDesglose(lineas: string[] | null | undefined): string[] | null {
+  const limpias = (lineas ?? []).map((l) => l.trim()).filter(Boolean);
+  return limpias.length > 0 ? limpias : null;
 }

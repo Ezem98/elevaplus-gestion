@@ -336,4 +336,56 @@ describe("proponer_presupuesto", () => {
     expect(item.monto).toBeNull();
     expect(item.cotizacion).toBeNull();
   });
+
+  it("servicio con total y desglose sin precio → un ítem con el total y los renglones", async () => {
+    const mockRpc = vi.fn().mockResolvedValue({
+      data: { id: "prop-desglose-1", estado: "pendiente" },
+      error: null,
+    });
+
+    const ctxMock: ContextoHerramienta = {
+      ...ctxBase,
+      supabase: {
+        from: vi.fn((tabla: string) => {
+          if (tabla === "clientes") {
+            return {
+              select: vi.fn().mockReturnValue({
+                eq: vi.fn().mockReturnValue({
+                  ilike: vi.fn().mockReturnValue({
+                    limit: vi.fn().mockResolvedValue({
+                      data: [{ id: "cli-7", nombre: "Logística Sur" }],
+                      error: null,
+                    }),
+                  }),
+                }),
+              }),
+            };
+          }
+          return { select: vi.fn() };
+        }),
+        rpc: mockRpc,
+      } as any,
+    };
+
+    const res = await herramientaProponerPresupuesto.ejecutar(ctxMock, {
+      cliente: "Logística Sur",
+      items: [
+        {
+          tipo: "traslado",
+          descripcion: "Mudanza de planta",
+          precio: 1500000,
+          desglose: ["Camión plancha con malacate", " ", "2 operarios"],
+          carga_asegurada_usd: 80000,
+        },
+      ],
+    });
+
+    expect(res.ok).toBe(true);
+    expect(res.totales.ARS).toBe(1500000);
+    const item = mockRpc.mock.calls[0][1].p_datos.items[0];
+    expect(item.monto).toBe(1500000);
+    expect(item.desglose).toEqual(["Camión plancha con malacate", "2 operarios"]);
+    expect(item.carga_asegurada_usd).toBe(80000);
+    expect(res.resumen).toContain("· 2 operarios");
+  });
 });

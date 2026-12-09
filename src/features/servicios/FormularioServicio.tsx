@@ -265,6 +265,7 @@ export function FormularioServicio() {
   const [montoEditadoManualmente, setMontoEditadoManualmente] = useState(false);
   const [cargaAsegurada, setCargaAsegurada] = useState(false);
   const [seguroImporte, setSeguroImporte] = useState<number | null>(null);
+  const [cargaAseguradaUsd, setCargaAseguradaUsd] = useState<number | null>(null);
   const [precioServicio, setPrecioServicio] = useState<number | null>(null);
   const [aplicaIva, setAplicaIva] = useState(true);
   const [remito, setRemito] = useState("");
@@ -331,6 +332,7 @@ export function FormularioServicio() {
       monto,
       cargaAsegurada,
       seguroImporte,
+      cargaAseguradaUsd,
       precioServicio,
       aplicaIva,
       remito,
@@ -385,6 +387,7 @@ export function FormularioServicio() {
       monto,
       cargaAsegurada,
       seguroImporte,
+      cargaAseguradaUsd,
       precioServicio,
       aplicaIva,
       remito,
@@ -442,6 +445,7 @@ export function FormularioServicio() {
       if (d.monto !== undefined) setMonto(d.monto);
       if (d.cargaAsegurada !== undefined) setCargaAsegurada(d.cargaAsegurada);
       if (d.seguroImporte !== undefined) setSeguroImporte(d.seguroImporte);
+      if (d.cargaAseguradaUsd !== undefined) setCargaAseguradaUsd(d.cargaAseguradaUsd);
       if (d.precioServicio !== undefined) setPrecioServicio(d.precioServicio);
       if (d.aplicaIva !== undefined) setAplicaIva(d.aplicaIva);
       if (d.remito !== undefined) setRemito(d.remito);
@@ -684,7 +688,7 @@ export function FormularioServicio() {
 
     supabase
       .from("empresa")
-      .select("direccion_galpon, domicilio")
+      .select("direccion_galpon, domicilio, carga_asegurada_usd")
       .limit(1)
       .maybeSingle()
       .then(({ data, error }) => {
@@ -701,6 +705,10 @@ export function FormularioServicio() {
         }
         const galpon = data.direccion_galpon || data.domicilio || "";
         setEmpresaGalpon(galpon);
+        if (data.carga_asegurada_usd != null) {
+          const porDefecto = Number(data.carga_asegurada_usd);
+          setCargaAseguradaUsd((actual) => actual ?? porDefecto);
+        }
         setOrigenTraslado(galpon);
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1187,6 +1195,10 @@ export function FormularioServicio() {
         payloadServicio.ida_y_vuelta = idaYVuelta;
         payloadServicio.vehiculo_id = vehiculoId || null;
         payloadServicio.maquina_id = null;
+        payloadServicio.carga_asegurada_usd =
+          cargaAseguradaUsd != null && cargaAseguradaUsd > 0
+            ? cargaAseguradaUsd
+            : null;
       } else if (tipo === "alquiler_hora") {
         payloadServicio.origen = null;
         payloadServicio.destino = null;
@@ -2790,6 +2802,18 @@ export function FormularioServicio() {
                         />
                       </Campo>
                     )}
+
+                    <Campo
+                      etiqueta="Valor de la carga asegurada (U$S)"
+                      id="carga_asegurada_usd"
+                    >
+                      <EntradaMonto
+                        id="carga_asegurada_usd"
+                        valor={cargaAseguradaUsd}
+                        onChange={setCargaAseguradaUsd}
+                        placeholder="Sin valor"
+                      />
+                    </Campo>
                   </div>
                 )}
 
